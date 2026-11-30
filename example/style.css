@@ -1,0 +1,44 @@
+body { margin: 0; overflow: hidden; background: #000; color: #e6edf5; font: 13px system-ui, sans-serif; }
+canvas { display: block; }
+
+.model-credit {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+}
+
+.model-credit a {
+    color: #6ecbff;
+    text-decoration: none;
+}
+
+.model-credit a:hover {
+    text-decoration: underline;
+}
+
+.source {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    padding: 12px;
+    border-radius: 50%;
+    margin-bottom: 0;
+    background-color: #fff;
+    opacity: 0.9;
+    z-index: 999;
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.15);
+}
+
+.source img {
+    display: block;
+    width: 24px;
+    height: 24px;
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 768px) {
+    .source {
+        display: none !important;
+    }
+}
