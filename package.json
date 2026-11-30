@@ -1,0 +1,46 @@
+{
+    "name": "spark-shadow",
+    "version": "0.1.0",
+    "description": "Real-time Gaussian splat shadows for Spark",
+    "author": "hh-hang",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/hh-hang/spark-shadow.git"
+    },
+    "homepage": "https://github.com/hh-hang/spark-shadow#readme",
+    "type": "module",
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "files": [
+        "dist",
+        "README_En.md"
+    ],
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "scripts": {
+        "dev": "vite",
+        "build": "tsup",
+        "prepack": "npm run build",
+        "typecheck": "tsc --noEmit",
+        "build:example": "vite build",
+        "test": "npm run build && node --test tests/*.test.mjs"
+    },
+    "peerDependencies": {
+        "three": ">=0.180.0 <0.187.0",
+        "@sparkjsdev/spark": "~2.4.0"
+    },
+    "devDependencies": {
+        "@sparkjsdev/spark": "2.4.0",
+        "@types/three": "0.186.0",
+        "three": "0.186.0",
+        "tsup": "^8.0.1",
+        "typescript": "^5.9.3",
+        "vite": "^7.3.0"
+    }
+}
