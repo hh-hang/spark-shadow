@@ -32,8 +32,8 @@
         "test": "npm run build && node --test tests/*.test.mjs"
     },
     "peerDependencies": {
-        "three": ">=0.180.0 <0.187.0",
-        "@sparkjsdev/spark": "~2.4.0"
+        "three": ">=0.180.0",
+        "@sparkjsdev/spark": ">=2.1.0"
     },
     "devDependencies": {
         "@sparkjsdev/spark": "2.4.0",
