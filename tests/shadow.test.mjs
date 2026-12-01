@@ -15,7 +15,13 @@ function setup(light = new THREE.DirectionalLight(), pixelRatio = 1) {
     let scissorTest = true;
     let color = new THREE.Color(0x123456);
     let alpha = 0.3;
+    let reversedDepth = false;
     const renderer = {
+        domElement: new EventTarget(),
+        state: { buffers: { depth: {
+            getReversed: () => reversedDepth,
+            setReversed: value => { reversedDepth = value; },
+        } } },
         capabilities: { maxTextureSize: 4096 },
         autoClear: true,
         xr: { enabled: true },
@@ -377,6 +383,61 @@ test("点光源按完整阴影图尺寸检查显卡限制", () => {
     shadow.dispose();
 });
 
+test("WebGL 上下文恢复后重绘静止阴影，销毁时撤下监听", () => {
+    const { shadow, renderer, splat, renders } = setup();
+    shadow.add(splat).update();
+    shadow.update();
+    assert.equal(renders(), 1);
+    renderer.domElement.dispatchEvent(new Event("webglcontextrestored"));
+    shadow.update();
+    assert.equal(renders(), 2);
+    shadow.dispose();
+    assert.doesNotThrow(() => renderer.domElement.dispatchEvent(new Event("webglcontextrestored")));
+});
+
+test("独立阴影使用普通深度，成功或异常后恢复反向深度设置", () => {
+    const { shadow, renderer, splat } = setup(new THREE.SpotLight());
+    const depth = renderer.state.buffers.depth;
+    depth.setReversed(true);
+    const render = renderer.render.bind(renderer);
+    renderer.render = (scene, camera) => {
+        assert.equal(depth.getReversed(), false);
+        render(scene, camera);
+    };
+    shadow.add(splat).update();
+    assert.equal(depth.getReversed(), true);
+    renderer.render = () => {
+        assert.equal(depth.getReversed(), false);
+        throw new Error("depth render failed");
+    };
+    assert.throws(() => shadow.invalidate().update(), /depth render failed/);
+    assert.equal(depth.getReversed(), true);
+    shadow.dispose();
+});
+
+test("阴影相机与投射对象切换 layers 时刷新深度", () => {
+    const { shadow, light, renderer, splat, renders } = setup();
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    mesh.castShadow = true;
+    mesh.layers.set(2);
+    splat.layers.set(3);
+    shadow.add(mesh).add(splat).update();
+    const [meshDepth, splatDepth] = renderer.depthScene.children;
+    assert.equal(meshDepth.layers.mask, mesh.layers.mask);
+    assert.equal(splatDepth.layers.mask, splat.layers.mask);
+    light.shadow.camera.layers.enable(2);
+    shadow.update();
+    assert.equal(renders(), 2);
+    assert.equal(renderer.depthCamera.layers.mask, light.shadow.camera.layers.mask);
+    mesh.layers.set(1);
+    splat.layers.set(1);
+    shadow.update();
+    assert.equal(renders(), 3);
+    assert.equal(meshDepth.layers.mask, mesh.layers.mask);
+    assert.equal(splatDepth.layers.mask, splat.layers.mask);
+    shadow.dispose();
+});
+
 test("Mesh 旋转与父级显隐自动刷新阴影，静止时复用深度", () => {
     const { shadow, renderer, renders } = setup();
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshPhongMaterial());
@@ -473,6 +534,7 @@ test("Mesh 接影层独立创建，复用几何并跟随原对象", () => {
     const material = new THREE.MeshStandardMaterial();
     const mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
+    mesh.layers.set(2);
     shadow.add(mesh).add(mesh).update();
     const layer = mesh.children.find(child => child.name === "SparkShadowReceiver");
     assert.ok(layer);
@@ -485,6 +547,7 @@ test("Mesh 接影层独立创建，复用几何并跟随原对象", () => {
     assert.equal(layer.material.polygonOffset, true);
     assert.equal(layer.castShadow, false);
     assert.equal(layer.renderOrder, -1);
+    assert.equal(layer.layers.mask, mesh.layers.mask);
     layer.material.onBeforeRender();
     shadow.update();
     assert.equal(renders(), 1);
@@ -500,9 +563,11 @@ test("Mesh 接影层独立创建，复用几何并跟随原对象", () => {
     const replacement = new THREE.BoxGeometry();
     mesh.geometry = replacement;
     mesh.position.set(1, 2, 3);
+    mesh.layers.set(3);
     shadow.update();
     assert.equal(layer.visible, true);
     assert.equal(layer.geometry, replacement);
+    assert.equal(layer.layers.mask, mesh.layers.mask);
     mesh.updateWorldMatrix(true, true);
     assert.ok(layer.matrixWorld.equals(mesh.matrixWorld));
     shadow.dispose();

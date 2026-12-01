@@ -22,6 +22,7 @@ export function createMeshReceiver(geometry: THREE.BufferGeometry, texture: THRE
         toneMapped: false,
         vertexShader: `
             #include <common>
+            #include <logdepthbuf_pars_vertex>
             #include <morphtarget_pars_vertex>
             out vec3 receiverWorldPosition;
             void main() {
@@ -30,10 +31,12 @@ export function createMeshReceiver(geometry: THREE.BufferGeometry, texture: THRE
                 vec4 world = modelMatrix * vec4(transformed, 1.0);
                 receiverWorldPosition = world.xyz;
                 gl_Position = projectionMatrix * viewMatrix * world;
+                #include <logdepthbuf_vertex>
             }
         `,
         fragmentShader: `
             precision highp sampler2D;
+            #include <logdepthbuf_pars_fragment>
             {{ GLOBALS }}
             in vec3 receiverWorldPosition;
             out vec4 frag;
@@ -43,6 +46,7 @@ export function createMeshReceiver(geometry: THREE.BufferGeometry, texture: THRE
                 float alpha = 1.0 - shadedSplat.rgba.r;
                 if (alpha <= 0.0001) discard;
                 frag = vec4(0.0, 0.0, 0.0, alpha);
+                #include <logdepthbuf_fragment>
             }
         `,
     });
