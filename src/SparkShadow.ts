@@ -37,7 +37,7 @@ export class SparkShadow {
     private light: SparkShadowOptions["light"];
     private alphaThreshold = 0.35;
     private scene = new THREE.Scene();
-    private camera: THREE.Camera;
+    private camera: THREE.Camera & { updateProjectionMatrix(): void };
     private target = new THREE.WebGLRenderTarget(1, 1, {
         minFilter: THREE.NearestFilter,
         magFilter: THREE.NearestFilter,
@@ -48,11 +48,13 @@ export class SparkShadow {
     private meshes = new Map<THREE.Mesh, MeshEntry>();
     private lightMatrix = new THREE.Matrix4();
     private lastMatrix = new THREE.Matrix4();
+    private lastLayers = 0;
     private lightPosition = new THREE.Vector3();
     private targetPosition = new THREE.Vector3();
     private lightDirection = new THREE.Vector3();
     private dirty = true;
     private disposed = false;
+    private onContextRestored = () => { this.dirty = true; };
 
     constructor(options: SparkShadowOptions) {
         this.renderer = options.renderer;
@@ -64,6 +66,7 @@ export class SparkShadow {
         this.setOptions(options);
         this.target.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
         this.target.depthTexture.minFilter = this.target.depthTexture.magFilter = THREE.NearestFilter;
+        this.renderer.domElement.addEventListener("webglcontextrestored", this.onContextRestored);
     }
 
     /** 注册高斯对象或投影、接影的 Mesh，保留原始材质和 Modifier。 */
@@ -179,10 +182,11 @@ export class SparkShadow {
         shadow.camera.updateProjectionMatrix();
         if (!point) shadow.updateMatrices(this.light);
         this.camera.copy(shadow.camera, false);
+        this.camera.updateProjectionMatrix();
         if (point) this.updatePointCamera(0);
         else this.camera.updateMatrixWorld(true);
         this.lightMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
-        if (!this.lightMatrix.equals(this.lastMatrix)) this.dirty = true;
+        if (!this.lightMatrix.equals(this.lastMatrix) || this.camera.layers.mask !== this.lastLayers) this.dirty = true;
 
         for (const [splat, entry] of this.entries) {
             const source = getDepthSource(splat);
@@ -216,6 +220,10 @@ export class SparkShadow {
                 this.dirty = true;
             }
             splat.updateWorldMatrix(true, false);
+            if (entry.depth.layers.mask !== splat.layers.mask) {
+                entry.depth.layers.mask = splat.layers.mask;
+                this.dirty = true;
+            }
             if (!entry.depth.matrix.equals(splat.matrixWorld)) {
                 entry.depth.matrix.copy(splat.matrixWorld);
                 entry.depth.matrixWorldNeedsUpdate = true;
@@ -243,8 +251,10 @@ export class SparkShadow {
             if (entry.receiver) {
                 const { layer } = entry.receiver;
                 layer.geometry = mesh.geometry;
+                layer.layers.mask = mesh.layers.mask;
                 layer.morphTargetInfluences = mesh.morphTargetInfluences;
                 layer.material.side = materials[0]?.side ?? THREE.FrontSide;
+                layer.material.polygonOffsetUnits = this.renderer.state.buffers.depth.getReversed() ? 1 : -1;
                 layer.visible = mesh.receiveShadow && materials.some(material => material.visible);
             }
             if (materials.length !== entry.materials.length || materials.some((material, index) => material !== entry.materials[index]) || Array.isArray(depth.material) !== Array.isArray(mesh.material)) {
@@ -267,6 +277,10 @@ export class SparkShadow {
             depth.morphTargetInfluences = mesh.morphTargetInfluences;
             if (mesh.morphTargetInfluences) this.dirty = true;
             mesh.updateWorldMatrix(true, false);
+            if (depth.layers.mask !== mesh.layers.mask) {
+                depth.layers.mask = mesh.layers.mask;
+                this.dirty = true;
+            }
             if (!depth.matrix.equals(mesh.matrixWorld)) {
                 depth.matrix.copy(mesh.matrixWorld);
                 depth.matrixWorldNeedsUpdate = true;
@@ -284,6 +298,7 @@ export class SparkShadow {
         if (this.light.castShadow && this.dirty) {
             this.renderDepth();
             this.lastMatrix.copy(this.lightMatrix);
+            this.lastLayers = this.camera.layers.mask;
             this.dirty = false;
             rendered = true;
         }
@@ -322,6 +337,7 @@ export class SparkShadow {
         for (const splat of this.entries.keys()) this.remove(splat);
         for (const mesh of this.meshes.keys()) this.remove(mesh);
         this.target.dispose();
+        this.renderer.domElement.removeEventListener("webglcontextrestored", this.onContextRestored);
         this.disposed = true;
     }
 
@@ -346,9 +362,11 @@ export class SparkShadow {
         const clearAlpha = renderer.getClearAlpha();
         const autoClear = renderer.autoClear;
         const xrEnabled = renderer.xr.enabled;
+        const reversedDepth = renderer.state.buffers.depth.getReversed();
         try {
             renderer.xr.enabled = false;
             renderer.autoClear = false;
+            renderer.state.buffers.depth.setReversed(false);
             this.target.viewport.set(0, 0, this.target.width, this.target.height);
             renderer.setRenderTarget(this.target);
             renderer.setClearColor(0xffffff, 1);
@@ -370,6 +388,7 @@ export class SparkShadow {
                 renderer.render(this.scene, this.camera);
             }
         } finally {
+            renderer.state.buffers.depth.setReversed(reversedDepth);
             renderer.setRenderTarget(target, face, mip);
             renderer.setClearColor(clearColor, clearAlpha);
             renderer.autoClear = autoClear;

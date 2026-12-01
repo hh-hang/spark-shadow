@@ -53,6 +53,7 @@ export function createDepthMaterial(splat: SplatMesh) {
             #include <splatDefines>
             {{ GLOBALS }}
             uniform vec2 uSize;
+            uniform float uAlpha;
             out vec2 g;
             flat out float a;
             flat out vec3 depthInfo;
@@ -72,7 +73,7 @@ export function createDepthMaterial(splat: SplatMesh) {
                 vec4 clip = projectionMatrix * p;
                 a = iOpacity;
                 g = position.xy * 3.0;
-                if (clip.w <= 0.0 || a < 0.005 || any(isnan(iCenter)) || any(isinf(iCenter)) || any(isnan(iScale)) || any(isinf(iScale)) || any(isnan(iQuat)) || any(isinf(iQuat)) || isnan(a) || isinf(a)) {
+                if (clip.w <= 0.0 || a < uAlpha || any(isnan(iCenter)) || any(isinf(iCenter)) || any(isnan(iScale)) || any(isinf(iScale)) || any(isnan(iQuat)) || any(isinf(iQuat)) || isnan(a) || isinf(a)) {
                     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
                     depthInfo = vec3(0.0);
                     return;

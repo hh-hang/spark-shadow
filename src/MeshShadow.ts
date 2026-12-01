@@ -27,6 +27,11 @@ export function updateMeshDepthMaterial(source: THREE.Material, depth: THREE.Mes
 /** 为 Mesh 创建独立深度材质，不修改原始材质。 */
 export function createMeshDepthMaterial(source: THREE.Material) {
     const depth = new THREE.MeshDepthMaterial();
+    // 阴影图统一使用普通投影深度。
+    depth.onBeforeCompile = shader => {
+        shader.vertexShader = "#undef USE_LOGARITHMIC_DEPTH_BUFFER\n" + shader.vertexShader;
+        shader.fragmentShader = "#undef USE_LOGARITHMIC_DEPTH_BUFFER\n" + shader.fragmentShader;
+    };
     updateMeshDepthMaterial(source, depth);
     return depth;
 }
