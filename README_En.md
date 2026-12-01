@@ -2,6 +2,8 @@
 
 # spark-shadow
 
+[![NPM Package][npm]][npm-url]
+
 A lightweight real-time 3DGS shadow extension for three.js and Spark, supporting directional, spot and point lights through per-Gaussian shadow sampling without proxy meshes.
 
 # Examples
@@ -91,3 +93,6 @@ shadow.dispose();                         // Remove shadow modifiers and free re
 - Existing baked lighting and shadows remain in the source appearance.
 - Color modifiers are preserved. Position, scale and opacity modifiers are not reflected in caster depth.
 - The application retains ownership of the original splats and light.
+
+[npm]: https://img.shields.io/npm/v/spark-shadow
+[npm-url]: https://www.npmjs.com/package/spark-shadow

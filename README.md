@@ -2,6 +2,8 @@
 
 # spark-shadow
 
+[![NPM Package][npm]][npm-url]
+
 基于 three.js 和 Spark 的轻量级 3DGS 实时阴影扩展，支持平行光、聚光灯和点光源，通过逐高斯采样实现阴影，无需代理网格。
 
 # 示例
@@ -91,3 +93,6 @@ shadow.dispose();                        // 撤下阴影 Modifier 并释放资�
 - 原始模型中的烘焙光照与阴影不会被移除。
 - 已有颜色 Modifier 会保留；修改高斯位置、尺度或透明度的 Modifier 尚不能同步到投射深度。
 - `dispose()` 只释放插件资源，原始对象和灯光仍由应用管理。
+
+[npm]: https://img.shields.io/npm/v/spark-shadow
+[npm-url]: https://www.npmjs.com/package/spark-shadow
