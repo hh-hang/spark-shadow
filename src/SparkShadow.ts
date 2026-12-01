@@ -342,9 +342,6 @@ export class SparkShadow {
         const target = renderer.getRenderTarget();
         const face = renderer.getActiveCubeFace();
         const mip = renderer.getActiveMipmapLevel();
-        const viewport = renderer.getViewport(new THREE.Vector4());
-        const scissor = renderer.getScissor(new THREE.Vector4());
-        const scissorTest = renderer.getScissorTest();
         const clearColor = renderer.getClearColor(new THREE.Color());
         const clearAlpha = renderer.getClearAlpha();
         const autoClear = renderer.autoClear;
@@ -352,9 +349,8 @@ export class SparkShadow {
         try {
             renderer.xr.enabled = false;
             renderer.autoClear = false;
+            this.target.viewport.set(0, 0, this.target.width, this.target.height);
             renderer.setRenderTarget(this.target);
-            renderer.setViewport(0, 0, this.target.width, this.target.height);
-            renderer.setScissorTest(false);
             renderer.setClearColor(0xffffff, 1);
             for (const { depth } of this.entries.values()) {
                 if (!depth) continue;
@@ -366,7 +362,8 @@ export class SparkShadow {
                 const { x: width, y: height } = this.light.shadow.mapSize;
                 for (let direction = 0; direction < 6; direction++) {
                     this.updatePointCamera(direction);
-                    renderer.setViewport((direction % 3) * width, Math.floor(direction / 3) * height, width, height);
+                    this.target.viewport.set((direction % 3) * width, Math.floor(direction / 3) * height, width, height);
+                    renderer.setRenderTarget(this.target);
                     renderer.render(this.scene, this.camera);
                 }
             } else {
@@ -374,9 +371,6 @@ export class SparkShadow {
             }
         } finally {
             renderer.setRenderTarget(target, face, mip);
-            renderer.setViewport(viewport);
-            renderer.setScissor(scissor);
-            renderer.setScissorTest(scissorTest);
             renderer.setClearColor(clearColor, clearAlpha);
             renderer.autoClear = autoClear;
             renderer.xr.enabled = xrEnabled;

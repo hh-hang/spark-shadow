@@ -4,12 +4,13 @@ import * as THREE from "three";
 import { SparkShadow } from "../dist/index.js";
 import { PackedSplats, dyno } from "@sparkjsdev/spark";
 
-function setup(light = new THREE.DirectionalLight()) {
+function setup(light = new THREE.DirectionalLight(), pixelRatio = 1) {
     light.position.set(3, 5, 2);
     light.castShadow = true;
     let renders = 0;
     let target = null;
     let viewport = new THREE.Vector4(3, 4, 100, 90);
+    const currentViewport = viewport.clone().multiplyScalar(pixelRatio).round();
     let scissor = new THREE.Vector4(5, 6, 70, 80);
     let scissorTest = true;
     let color = new THREE.Color(0x123456);
@@ -21,11 +22,18 @@ function setup(light = new THREE.DirectionalLight()) {
         depthCameras: [],
         depthViewports: [],
         getRenderTarget: () => target,
-        setRenderTarget: value => { target = value; },
+        setRenderTarget: value => {
+            target = value;
+            currentViewport.copy(value ? value.viewport : viewport.clone().multiplyScalar(pixelRatio).floor());
+        },
         getActiveCubeFace: () => 0,
         getActiveMipmapLevel: () => 0,
         getViewport: out => out.copy(viewport),
-        setViewport: (...args) => { viewport = args.length === 1 ? args[0].clone() : new THREE.Vector4(...args); },
+        getCurrentViewport: out => out.copy(currentViewport),
+        setViewport: (...args) => {
+            viewport = args.length === 1 ? args[0].clone() : new THREE.Vector4(...args);
+            currentViewport.copy(viewport).multiplyScalar(pixelRatio).round();
+        },
         getScissor: out => out.copy(scissor),
         setScissor: value => { scissor = value.clone(); },
         getScissorTest: () => scissorTest,
@@ -39,7 +47,7 @@ function setup(light = new THREE.DirectionalLight()) {
             this.depthScene = scene;
             this.depthCamera = camera.clone();
             this.depthCameras.push(this.depthCamera);
-            this.depthViewports.push(viewport.toArray());
+            this.depthViewports.push(currentViewport.toArray());
         },
     };
     const shadow = new SparkShadow({ renderer, light });
@@ -321,6 +329,28 @@ test("点光源绘制六个方向，并复用未变化的阴影图", () => {
     shadow.update();
     assert.equal(renders(), 24);
     shadow.dispose();
+});
+
+test("三种光源的阴影视口不受像素比影响，并恢复外部渲染目标", () => {
+    for (const Light of [THREE.DirectionalLight, THREE.SpotLight, THREE.PointLight]) {
+        for (const pixelRatio of [1, 1.5, 2]) {
+            const { shadow, light, renderer, splat } = setup(new Light(), pixelRatio);
+            const target = new THREE.WebGLRenderTarget(640, 480);
+            target.viewport.set(7, 11, 300, 200);
+            renderer.setRenderTarget(target);
+            light.shadow.mapSize.set(256, 128);
+            shadow.add(splat).update();
+            const expected = light.isPointLight
+                ? Array.from({ length: 6 }, (_, face) => [(face % 3) * 256, Math.floor(face / 3) * 128, 256, 128])
+                : [[0, 0, 256, 128]];
+            assert.deepEqual(renderer.depthViewports, expected);
+            assert.equal(renderer.getRenderTarget(), target);
+            assert.deepEqual(renderer.getCurrentViewport(new THREE.Vector4()).toArray(), [7, 11, 300, 200]);
+            assert.deepEqual(renderer.getViewport(new THREE.Vector4()).toArray(), [3, 4, 100, 90]);
+            shadow.dispose();
+            target.dispose();
+        }
+    }
 });
 
 test("点光源中途绘制失败仍恢复渲染状态", () => {
