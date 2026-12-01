@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GUI } from "three/examples/jsm/libs/lil-gui.module.min.js";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { SparkShadow } from "../src";
+import modelUrl from "./woobles.spz?url";
 
 const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -20,7 +21,7 @@ controls.maxDistance = 5;
 controls.minDistance = 0.5;
 controls.target.set(0.07, 0.7, 0.02);
 
-const model = new SplatMesh({ url: "https://sparkjs.dev/assets/splats/woobles.spz", lod: false });
+const model = new SplatMesh({ url: modelUrl });
 model.rotation.x = Math.PI;
 model.castShadow = model.receiveShadow = true;
 scene.add(model);
