@@ -37,8 +37,13 @@ canvas { display: block; }
     height: 24px;
 }
 
-@media (hover: none) and (pointer: coarse), (max-width: 768px) {
-    .source {
-        display: none !important;
+@media all and (max-width: 640px) {
+    .lil-gui.root {
+        right: auto;
+        top: auto;
+        max-height: 50%;
+        max-width: 80%;
+        bottom: 0;
+        left: 0;
     }
 }

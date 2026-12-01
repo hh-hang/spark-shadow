@@ -1,31 +1,33 @@
-简体中文 | [English](README_En.md)
+English | [简体中文](README_Zh.md)
 
 # spark-shadow
 
-基于 three.js 和 Spark 的轻量级 3DGS 实时阴影扩展，支持平行光、聚光灯和点光源，通过逐高斯采样实现阴影，无需代理网格。
+[![NPM Package][npm]][npm-url]
 
-# 示例
+A lightweight real-time 3DGS shadow extension for three.js and Spark, supporting directional, spot and point lights through per-Gaussian shadow sampling without proxy meshes.
 
-[![在线示例](https://github.com/hh-hang/spark-shadow/blob/main/example/example.png)](https://hh-hang.github.io/spark-shadow/)
+# Examples
 
-# 安装
+[![Live example](https://github.com/hh-hang/spark-shadow/blob/main/example/example.png)](https://hh-hang.github.io/spark-shadow/)
+
+# Installation
 
 ```bash
 npm install spark-shadow three @sparkjsdev/spark
 ```
 
-# 本地运行
+# Local Development
 
 ```bash
 npm install
 npm run dev
 ```
 
-浏览器访问 `http://localhost:5173/`。
+Open `http://localhost:5173/`.
 
-# 快速开始
+# Quick Start
 
-使用已配置的 three.js 灯光，并确保阴影相机范围覆盖模型。
+Use a configured three.js light with shadow camera bounds that cover the model.
 
 ```ts
 import { SplatMesh } from "@sparkjsdev/spark";
@@ -39,9 +41,9 @@ const splat = new SplatMesh({
 light.castShadow = true;
 
 const shadow = new SparkShadow({
-    renderer,            // three.js WebGLRenderer
-    light,               // three.js DirectionalLight、SpotLight 或 PointLight
-    alphaThreshold: 0.35, // 遮挡透明度阈值
+    renderer,             // three.js WebGLRenderer
+    light,                // three.js DirectionalLight, SpotLight or PointLight
+    alphaThreshold: 0.35, // Shadow caster opacity threshold
 });
 
 await splat.initialized;
@@ -56,38 +58,41 @@ renderer.setAnimationLoop(() => {
 });
 ```
 
-### 参数
+### Options
 
 ```ts
 new SparkShadow({
-    renderer,             // 必填，WebGLRenderer
-    light,                // 必填，DirectionalLight、SpotLight 或 PointLight
-    alphaThreshold: 0.35, // 可选，范围 (0, 1]，默认 0.35
+    renderer,             // Required: WebGLRenderer
+    light,                // Required: DirectionalLight, SpotLight or PointLight
+    alphaThreshold: 0.35, // Optional: (0, 1], defaults to 0.35
 });
 ```
 
-阴影参数沿用 three.js 灯光的 `castShadow`、`shadow.mapSize`、`shadow.intensity`、`shadow.bias`、`shadow.radius` 和阴影相机配置。聚光灯和点光源同时读取各自的方向、角度及作用范围参数。
+Shadow settings use the three.js light's `castShadow`, `shadow.mapSize`, `shadow.intensity`, `shadow.bias`, `shadow.radius` and shadow camera configuration. Spot and point lights also use their applicable direction, angle and range parameters.
 
-插件只计算附加阴影，不改变原始受光。阴影图按需更新并独立管理，无需开启 `renderer.shadowMap.enabled`，不会覆盖 `light.shadow.map`。
+The plugin adds shadows while preserving the original lighting. Shadow maps update on demand and are managed independently, without enabling `renderer.shadowMap.enabled` or overwriting `light.shadow.map`.
 
-### 方法
+### Methods
 
 ```ts
-shadow.add(splat);                       // 注册已加载的高斯对象
-shadow.add(mesh);                        // 注册投影或接影的 Mesh
-shadow.remove(splat);                    // 移除注册，保留原始对象
-shadow.setOptions({ alphaThreshold: 0.4 }); // 修改遮挡阈值
-shadow.update();                         // 在主场景渲染前调用
-shadow.invalidate();                     // 修改高斯或 Mesh 数据后刷新阴影
-shadow.dispose();                        // 撤下阴影 Modifier 并释放资源
+shadow.add(splat);                        // Register a loaded splat
+shadow.add(mesh);                         // Register a mesh casting or receiving shadows
+shadow.remove(splat);                     // Unregister without disposing the source object
+shadow.setOptions({ alphaThreshold: 0.4 }); // Change the caster threshold
+shadow.update();                          // Call before rendering the main scene
+shadow.invalidate();                      // Refresh shadows after changing splat or mesh data
+shadow.dispose();                         // Remove shadow modifiers and free resources
 ```
 
-### 使用说明
+### Notes
 
-- 支持 3DGS 自阴影，以及 3DGS 与 Mesh 之间的双向投影。Mesh 通过 `shadow.add(mesh)` 注册，`castShadow` 控制投射，`receiveShadow` 控制独立透明接影层。
-- 接影层复用原几何，适用于普通不透明 Mesh；以黑色透明层叠加阴影，保留原材质，不参与原材质的受光计算。
-- Mesh 的整体变换自动同步；修改几何数据或贴图内容后调用 `invalidate()`。
-- Alpha Clip 和中心点采样属于近似；大高斯边缘、自遮挡和半透明遮挡可能出现误差。
-- 原始模型中的烘焙光照与阴影不会被移除。
-- 已有颜色 Modifier 会保留；修改高斯位置、尺度或透明度的 Modifier 尚不能同步到投射深度。
-- `dispose()` 只释放插件资源，原始对象和灯光仍由应用管理。
+- Supports 3DGS self-shadowing and shadows in both directions between 3DGS and meshes. Register meshes with `shadow.add(mesh)`: `castShadow` controls casting and `receiveShadow` enables a separate transparent receiver layer.
+- The receiver shares the original geometry and targets ordinary opaque meshes. It overlays black shadows while preserving the original material and its lighting calculation.
+- Mesh transforms update automatically. Call `invalidate()` after changing geometry data or texture content.
+- Alpha clipping and center sampling approximate occlusion. Large splats, self-shadowing and translucent regions may show artifacts.
+- Existing baked lighting and shadows remain in the source appearance.
+- Color modifiers are preserved. Position, scale and opacity modifiers are not reflected in caster depth.
+- The application retains ownership of the original splats and light.
+
+[npm]: https://img.shields.io/npm/v/spark-shadow
+[npm-url]: https://www.npmjs.com/package/spark-shadow
