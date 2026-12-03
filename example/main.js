@@ -135,7 +135,7 @@ function changeLight() {
     light.castShadow = params.castShadow;
     light.shadow.mapSize.setScalar(Number(params.resolution));
     light.shadow.intensity = params.intensity;
-    params.bias = light.isDirectionalLight ? -0.002 : -0.009;
+    params.bias = light.isDirectionalLight ? -0.002 : -0.001;
     light.shadow.bias = params.bias;
     biasController.updateDisplay();
     light.shadow.radius = params.radius;
