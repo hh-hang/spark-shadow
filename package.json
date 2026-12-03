@@ -1,6 +1,6 @@
 {
     "name": "spark-shadow",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Real-time Gaussian splat shadows for Spark",
     "author": "hh-hang",
     "license": "MIT",
